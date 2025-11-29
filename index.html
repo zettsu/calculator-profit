@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Truck Profit Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+      🚛 Truck Load Profit Calculator
+    </h1>
+
+    <!-- Inputs -->
+    <div class="mt-6 space-y-4">
+
+      <div>
+        <label class="font-medium text-gray-700">Load Price ($)</label>
+        <input id="loadPrice" type="number" 
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500" 
+               placeholder="800">
+      </div>
+
+      <div>
+        <label class="font-medium text-gray-700">Total Miles</label>
+        <input id="totalMiles" type="number" 
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500" 
+               placeholder="421">
+      </div>
+
+      <div>
+        <label class="font-medium text-gray-700">Empty Miles</label>
+        <input id="emptyMiles" type="number" 
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500" 
+               placeholder="120">
+      </div>
+
+      <div>
+        <label class="font-medium text-gray-700">Driver Pay Type</label>
+        <select id="payType" 
+                class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500">
+          <option value="cpm">CPM (per mile)</option>
+          <option value="percentage">Percentage</option>
+        </select>
+      </div>
+
+      <div id="driverRateBox">
+        <label class="font-medium text-gray-700">Driver CPM ($)</label>
+        <input id="driverRate" type="number"
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500"
+               placeholder="0.60">
+      </div>
+
+      <div id="driverPercentBox" class="hidden">
+        <label class="font-medium text-gray-700">Driver Percentage (%)</label>
+        <input id="driverPct" type="number"
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500"
+               placeholder="25">
+      </div>
+
+      <div>
+        <label class="font-medium text-gray-700">Fuel Cost per Mile ($)</label>
+        <input id="fuelCost" type="number"
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500"
+               placeholder="0.55">
+      </div>
+
+      <div>
+        <label class="font-medium text-gray-700">Fixed Costs per Mile ($)</label>
+        <input id="fixedCosts" type="number"
+               class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500"
+               placeholder="0.25">
+      </div>
+    </div>
+
+    <!-- Button -->
+    <button onclick="calculate()" 
+            class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold p-3 rounded-lg">
+      Calculate Profit
+    </button>
+
+    <!-- Results -->
+    <div id="results" class="hidden mt-6 p-4 bg-blue-50 rounded-xl border border-blue-200">
+
+      <h2 class="font-semibold text-lg text-blue-700 mb-2">Results</h2>
+
+      <div class="space-y-2 text-gray-800 text-sm">
+        <div class="flex justify-between"><span>Rate per Mile:</span> <span id="rpm" class="font-semibold">$0.00</span></div>
+        <div class="flex justify-between"><span>Driver Pay:</span> <span id="driverPay" class="font-semibold">$0.00</span></div>
+        <div class="flex justify-between"><span>Fuel Cost:</span> <span id="fuelCostTotal" class="font-semibold">$0.00</span></div>
+        <div class="flex justify-between"><span>Fixed Costs:</span> <span id="fixedCostTotal" class="font-semibold">$0.00</span></div>
+
+        <hr class="my-2">
+
+        <div class="flex justify-between text-lg font-bold text-green-700">
+          <span>Net Profit:</span> <span id="netProfit">$0.00</span>
+        </div>
+
+        <div class="flex justify-between text-base font-semibold text-green-600">
+          <span>Profit per Mile:</span> <span id="ppm">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  // Mostrar inputs según el modo elegido
+  document.getElementById("payType").addEventListener("change", (e) => {
+    if (e.target.value === "cpm") {
+      document.getElementById("driverRateBox").classList.remove("hidden");
+      document.getElementById("driverPercentBox").classList.add("hidden");
+    } else {
+      document.getElementById("driverRateBox").classList.add("hidden");
+      document.getElementById("driverPercentBox").classList.remove("hidden");
+    }
+  });
+
+  function calculate() {
+    const loadPrice = parseFloat(document.getElementById("loadPrice").value);
+    const totalMiles = parseFloat(document.getElementById("totalMiles").value);
+    let emptyMiles = parseFloat(document.getElementById("emptyMiles").value);
+    const payType = document.getElementById("payType").value;
+
+    const driverRate = parseFloat(document.getElementById("driverRate").value);
+    const driverPct = parseFloat(document.getElementById("driverPct").value);
+
+    const fuelCost = parseFloat(document.getElementById("fuelCost").value);
+    const fixedCosts = parseFloat(document.getElementById("fixedCosts").value);
+
+    // Regla de 100 millas vacías sin pago
+    const emptyMilesPaid = Math.max(0, emptyMiles - 100);
+
+    const paidMiles = totalMiles - emptyMiles + emptyMilesPaid;
+
+    // Rate per mile
+    const ratePerMile = loadPrice / paidMiles;
+
+    // Driver pay
+    let driverPay = 0;
+    if (payType === "cpm") {
+      driverPay = driverRate * paidMiles;
+    } else {
+      driverPay = (driverPct / 100) * loadPrice;
+    }
+
+    // Costs
+    const fuelCostTotal = totalMiles * fuelCost;
+    const fixedCostTotal = totalMiles * fixedCosts;
+
+    // Net profit
+    const netProfit = loadPrice - driverPay - fuelCostTotal - fixedCostTotal;
+    const ppm = netProfit / totalMiles;
+
+    // Print results
+    document.getElementById("rpm").innerText = "$" + ratePerMile.toFixed(2);
+    document.getElementById("driverPay").innerText = "$" + driverPay.toFixed(2);
+    document.getElementById("fuelCostTotal").innerText = "$" + fuelCostTotal.toFixed(2);
+    document.getElementById("fixedCostTotal").innerText = "$" + fixedCostTotal.toFixed(2);
+    document.getElementById("netProfit").innerText = "$" + netProfit.toFixed(2);
+    document.getElementById("ppm").innerText = "$" + ppm.toFixed(2);
+
+    document.getElementById("results").classList.remove("hidden");
+  }
+</script>
+
+</body>
+</html>
